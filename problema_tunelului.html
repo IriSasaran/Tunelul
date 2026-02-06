@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+    <meta charset="UTF-8">
+    <title>Provocarea Tunelului</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" integrity="sha384-tViUnnbYAV00FLIhhi3v/dWt3Jxw4gZQcNoSCxCIFNJVCx7/D55/wXsrNIRANwdD" crossorigin="anonymous">
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; text-align: center; background-color: #f0f4f8; padding: 20px; }
+        .container { max-width: 800px; margin: auto; background: white; padding: 20px; border-radius: 15px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
+        .area { display: flex; justify-content: space-around; min-height: 150px; border: 2px dashed #ccc; margin: 20px 0; padding: 10px; border-radius: 10px; }
+        .person { padding: 10px; margin: 5px; background: #3498db; color: white; border-radius: 8px; cursor: pointer; transition: 0.3s; width: 80px; }
+        .person:hover { transform: scale(1.1); background: #2980b9; }
+        .person.selected { background: #e67e22; border: 2px solid #d35400; }
+        .tunnel { background: #2c3e50; color: white; padding: 20px; border-radius: 10px; margin: 20px 0; }
+        .controls { margin-top: 20px; }
+        button { padding: 10px 20px; font-size: 16px; cursor: pointer; background: #27ae60; color: white; border: none; border-radius: 5px; }
+        button:disabled { background: #bdc3c7; }
+        .status { font-size: 18px; font-weight: bold; margin: 10px 0; }
+        .timer { font-size: 24px; color: #c0392b; font-weight: bold; }
+        .log { text-align: left; font-size: 14px; color: #7f8c8d; max-height: 100px; overflow-y: auto; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>🕯️ Luminița de la capătul tunelului</h2>
+    <p>Ajută-i pe A, B, C și D să traverseze! Atenție la timp și la torță!</p>
+    
+    <div class="timer">Timp consumat: <span id="timeUsed">0</span> / 15 minute</div>
+    <div class="status" id="message">Alege 1 sau 2 oameni și apasă "Traversează"</div>
+
+    <div style="display: flex; justify-content: space-between;">
+        <div>
+            <h3>Intrare</h3>
+            <div id="startArea" class="area"></div>
+        </div>
+        <div style="align-self: center;">
+            <div id="torchSide">🔥 Torța este AICI</div>
+        </div>
+        <div>
+            <h3>Ieșire</h3>
+            <div id="endArea" class="area"></div>
+        </div>
+    </div>
+
+    <div class="controls">
+        <button id="moveBtn" onclick="move()">Traversează!</button>
+        <button onclick="resetGame()" style="background:#95a5a6;">Resetează</button>
+    </div>
+
+    <h4>Activitate:</h4>
+    <div id="log" class="log"></div>
+</div>
+
+<script>
+    let people = [
+        { id: 'A', time: 8, side: 'start' },
+        { id: 'B', time: 4, side: 'start' },
+        { id: 'C', time: 2, side: 'start' },
+        { id: 'D', time: 1, side: 'start' }
+    ];
+    let torchSide = 'start';
+    let timeUsed = 0;
+    let selected = [];
+
+    function render() {
+        const startArea = document.getElementById('startArea');
+        const endArea = document.getElementById('endArea');
+        startArea.innerHTML = '';
+        endArea.innerHTML = '';
+
+        people.forEach(p => {
+            let div = document.createElement('div');
+            div.className = 'person' + (selected.includes(p.id) ? ' selected' : '');
+            div.innerHTML = `<h1><i class="bi bi-person-fill"></i></h1><b>${p.id}</b><br>(${p.time} min)`;
+            div.onclick = () => selectPerson(p.id);
+            if (p.side === 'start') startArea.appendChild(div);
+            else endArea.appendChild(div);
+        });
+
+        document.getElementById('timeUsed').innerText = timeUsed;
+        document.getElementById('torchSide').innerText = torchSide === 'start' ? '🔥 <--- Torța' : 'Torța ---> 🔥';
+        
+        if (timeUsed > 15) {
+            document.getElementById('message').innerText = "❌ Timpul a expirat! Torța s-a stins.";
+            document.getElementById('moveBtn').disabled = true;
+        } else if (people.every(p => p.side === 'end')) {
+            document.getElementById('message').innerText = "🎉 Felicitări! Toți au trecut în siguranță!";
+            document.getElementById('moveBtn').disabled = true;
+        }
+    }
+
+    function selectPerson(id) {
+        let p = people.find(p => p.id === id);
+        if (p.side !== torchSide) return; 
+
+        if (selected.includes(id)) {
+            selected = selected.filter(sid => sid !== id);
+        } else if (selected.length < 2) {
+            selected.push(id);
+        }
+        render();
+    }
+
+    function move() {
+        if (selected.length === 0) return;
+
+        let travelTime = Math.max(...people.filter(p => selected.includes(p.id)).map(p => p.time));
+        timeUsed += travelTime;
+
+        selected.forEach(id => {
+            let p = people.find(p => p.id === id);
+            p.side = (torchSide === 'start' ? 'end' : 'start');
+        });
+
+        let logEntry = document.createElement('div');
+        logEntry.innerText = `Au trecut ${selected.join(' & ')} (${travelTime} min)`;
+        document.getElementById('log').prepend(logEntry);
+
+        torchSide = (torchSide === 'start' ? 'end' : 'start');
+        selected = [];
+        render();
+    }
+
+    function resetGame() {
+        people.forEach(p => p.side = 'start');
+        torchSide = 'start';
+        timeUsed = 0;
+        selected = [];
+        document.getElementById('moveBtn').disabled = false;
+        document.getElementById('message').innerText = "Alege 1 sau 2 oameni și apasă 'Traversează'";
+        document.getElementById('log').innerHTML = '';
+        render();
+    }
+
+    render();
+</script>
+</body>
+</html>
